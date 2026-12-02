@@ -6,6 +6,18 @@
         <description>PixAI releases</description>
         <language>en</language>
     <item>
+    <title>Version 0.1.20</title>
+    <pubDate>Wed, 02 Dec 2026 19:24:34 +0000</pubDate>
+    <sparkle:version>13</sparkle:version>
+    <sparkle:shortVersionString>0.1.20</sparkle:shortVersionString>
+    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+    <enclosure
+        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.20/PixAI-0.1.20.zip"
+        sparkle:edSignature="EFz8OWyWqZktrK5wWS5igzVYC2JFO7cwkRQiXwHnavqIM97k8IxRZjkEt7cwsVHntuOCLxx4VvVzSlREX/J5CA=="
+        length="3433523"
+        type="application/octet-stream"/>
+</item>
+    <item>
     <title>Version 0.1.19</title>
     <pubDate>Wed, 25 Nov 2026 13:48:41 +0000</pubDate>
     <sparkle:version>12</sparkle:version>
