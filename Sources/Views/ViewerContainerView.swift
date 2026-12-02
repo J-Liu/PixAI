@@ -28,6 +28,8 @@ class ViewerContainerView: NSView {
     var leftNavButton: NavigationButtonView?
     /// Right edge navigation button (auto-hides).
     var rightNavButton: NavigationButtonView?
+    /// Thumbnail sidebar shown on the left side.
+    var thumbnailSidebar: ThumbnailSidebarView?
     private let onDrop: ([URL]) -> Void
 
     /// Height of the bottom status bar.
@@ -36,6 +38,8 @@ class ViewerContainerView: NSView {
     static let toolbarWidth: CGFloat = 1108
     /// Distance of the toolbar above the status bar.
     static let toolbarBottomInset: CGFloat = 20
+    /// Width of the thumbnail sidebar.
+    static let sidebarWidth: CGFloat = ThumbnailSidebarView.preferredWidth
 
     init(onDrop: @escaping ([URL]) -> Void) {
         self.onDrop = onDrop
@@ -65,21 +69,31 @@ class ViewerContainerView: NSView {
         guard b.width > 0, b.height > 0 else { return }
         let statusH = Self.statusBarHeight
 
-        // Image area: everything above the status bar.
+        // Determine sidebar offset
+        let sidebarW: CGFloat = thumbnailSidebar != nil ? Self.sidebarWidth : 0
+        let contentX = sidebarW
+        let contentW = b.width - sidebarW
+
+        // Thumbnail sidebar: full height on the left edge.
+        if let thumbnailSidebar {
+            thumbnailSidebar.frame = NSRect(x: 0, y: 0, width: sidebarW, height: b.height)
+        }
+
+        // Image area: everything above the status bar, offset by sidebar width.
         if let imageView {
-            imageView.frame = NSRect(x: 0, y: statusH, width: b.width, height: max(0, b.height - statusH))
+            imageView.frame = NSRect(x: contentX, y: statusH, width: contentW, height: max(0, b.height - statusH))
         }
 
-        // Status bar: full width along the bottom edge (y = 0 in non-flipped coords).
+        // Status bar: along the bottom edge, offset by sidebar width.
         if let statusBar {
-            statusBar.frame = NSRect(x: 0, y: 0, width: b.width, height: statusH)
+            statusBar.frame = NSRect(x: contentX, y: 0, width: contentW, height: statusH)
         }
 
-        // Floating toolbar: horizontally centered, fixed distance above the status bar.
+        // Floating toolbar: horizontally centered in content area, fixed distance above the status bar.
         if let toolbar {
             let w = Self.toolbarWidth
             let h = AutoHideToolbar.toolbarHeight
-            toolbar.frame = NSRect(x: (b.width - w) / 2, y: statusH + Self.toolbarBottomInset, width: w, height: h)
+            toolbar.frame = NSRect(x: contentX + (contentW - w) / 2, y: statusH + Self.toolbarBottomInset, width: w, height: h)
         }
 
         // Placeholder: centered in the image area.
@@ -87,7 +101,7 @@ class ViewerContainerView: NSView {
             let size = PlaceholderView.preferredSize
             let areaHeight = max(0, b.height - statusH)
             placeholder.frame = NSRect(
-                x: (b.width - size.width) / 2,
+                x: contentX + (contentW - size.width) / 2,
                 y: statusH + (areaHeight - size.height) / 2,
                 width: size.width,
                 height: size.height
@@ -98,7 +112,7 @@ class ViewerContainerView: NSView {
             let size = PlaceholderView.preferredSize
             let areaHeight = max(0, b.height - statusH)
             unsupportedView.frame = NSRect(
-                x: (b.width - size.width) / 2,
+                x: contentX + (contentW - size.width) / 2,
                 y: statusH + (areaHeight - size.height) / 2,
                 width: size.width,
                 height: size.height
@@ -115,10 +129,10 @@ class ViewerContainerView: NSView {
             keyboardHandler.frame = bounds
         }
 
-        // Edge navigation buttons: full height, 120px wide, at left and right edges.
+        // Edge navigation buttons: full height, 120px wide, at left and right edges of content area.
         let navWidth: CGFloat = 120
         if let leftNavButton {
-            leftNavButton.frame = NSRect(x: 0, y: statusH, width: navWidth, height: max(0, b.height - statusH))
+            leftNavButton.frame = NSRect(x: contentX, y: statusH, width: navWidth, height: max(0, b.height - statusH))
         }
         if let rightNavButton {
             rightNavButton.frame = NSRect(x: b.width - navWidth, y: statusH, width: navWidth, height: max(0, b.height - statusH))

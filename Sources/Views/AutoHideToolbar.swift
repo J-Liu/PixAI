@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 /// A semi-transparent toolbar that auto-hides (dims) when not hovered.
 /// Layout (left → right):
-/// [◀] | [save] [crop] | [⇅] [⇆] [↻] [↺] | [▶/⏸] | [enhance] [dewatermark] [upscale] [dedup] | [delete] [exit] | [▶]
+/// [◀] | [thumbnails] [crop] | [⇅] [⇆] [↻] [↺] | [▶/⏸] | [enhance] [dewatermark] [upscale] [dedup] | [delete] [exit] | [▶]
 class AutoHideToolbar: NSView {
     let leftButton: NSButton
     let rightButton: NSButton
@@ -23,7 +23,7 @@ class AutoHideToolbar: NSView {
     let rotateCounterclockwiseButton: NSButton
     let flipHorizontalButton: NSButton
     let flipVerticalButton: NSButton
-    let saveButton: NSButton
+    let thumbnailButton: NSButton
     let deleteButton: NSButton
     let exitButton: NSButton
     private let leftDivider: NSView
@@ -54,7 +54,7 @@ class AutoHideToolbar: NSView {
     private let onRotateCounterclockwiseTap: () -> Void
     private let onFlipHorizontalTap: () -> Void
     private let onFlipVerticalTap: () -> Void
-    private let onSaveTap: () -> Void
+    private let onThumbnailToggle: () -> Void
     private let onDeleteTap: () -> Void
     private let onExitTap: () -> Void
     private var l10nObserver: NSObjectProtocol?
@@ -104,6 +104,10 @@ class AutoHideToolbar: NSView {
     static let aiDeUpscaleIconName = "arrow.down.right.and.arrow.up.left"
     static let aiDedupIconName = "rectangle.stack.badge.minus"
 
+    // Thumbnail button icons
+    static let thumbnailOpenIconName = "sidebar.left"
+    static let thumbnailCloseIconName = "sidebar.left.fill"
+
     init(onLeftTap: @escaping () -> Void,
          onRightTap: @escaping () -> Void,
          onZoomInTap: @escaping () -> Void,
@@ -119,7 +123,7 @@ class AutoHideToolbar: NSView {
          onRotateCounterclockwiseTap: @escaping () -> Void,
          onFlipHorizontalTap: @escaping () -> Void,
          onFlipVerticalTap: @escaping () -> Void,
-         onSaveTap: @escaping () -> Void,
+         onThumbnailToggle: @escaping () -> Void,
          onDeleteTap: @escaping () -> Void,
          onExitTap: @escaping () -> Void) {
         self.onLeftTap = onLeftTap
@@ -137,7 +141,7 @@ class AutoHideToolbar: NSView {
         self.onRotateCounterclockwiseTap = onRotateCounterclockwiseTap
         self.onFlipHorizontalTap = onFlipHorizontalTap
         self.onFlipVerticalTap = onFlipVerticalTap
-        self.onSaveTap = onSaveTap
+        self.onThumbnailToggle = onThumbnailToggle
         self.onDeleteTap = onDeleteTap
         self.onExitTap = onExitTap
         leftButton = NSButton()
@@ -155,7 +159,7 @@ class AutoHideToolbar: NSView {
         rotateCounterclockwiseButton = NSButton()
         flipHorizontalButton = NSButton()
         flipVerticalButton = NSButton()
-        saveButton = NSButton()
+        thumbnailButton = NSButton()
         deleteButton = NSButton()
         exitButton = NSButton()
         // Thin vertical dividers (must be set before super.init, as they are
@@ -189,13 +193,13 @@ class AutoHideToolbar: NSView {
         configureButton(rotateCounterclockwiseButton, symbolName: "arrow.counterclockwise")
         configureButton(flipHorizontalButton, symbolName: "arrow.left.arrow.right")
         configureButton(flipVerticalButton, symbolName: "arrow.up.arrow.down")
-        configureButton(saveButton, symbolName: "square.and.arrow.down")
+        configureButton(thumbnailButton, symbolName: "sidebar.left")
         configureButton(deleteButton, symbolName: "trash")
         configureButton(exitButton, symbolName: "power")
 
         addSubview(leftButton)
         addSubview(leftDivider)
-        addSubview(saveButton)
+        addSubview(thumbnailButton)
         addSubview(cropButton)
         addSubview(flipGroupDivider)
         addSubview(flipVerticalButton)
@@ -258,7 +262,7 @@ class AutoHideToolbar: NSView {
         aiDewatermarkButton.toolTip = t("AI dewatermark")
         aiUpscaleButton.toolTip = t("AI super-resolution")
         aiDedupButton.toolTip = t("AI dedup")
-        saveButton.toolTip = t("Save (overwrite)")
+        thumbnailButton.toolTip = t("Toggle thumbnails")
         deleteButton.toolTip = t("Delete (move to Trash)")
         exitButton.toolTip = t("Exit")
     }
@@ -300,6 +304,13 @@ class AutoHideToolbar: NSView {
 
     func setAIUpscaleApplied(_ applied: Bool) {
         applySymbol(applied ? Self.aiDeUpscaleIconName : Self.aiUpscaleIconName, to: aiUpscaleButton)
+    }
+
+    /// Update thumbnail button icon: `isOpen` == true means sidebar is visible
+    /// (show filled icon, next click closes); false means hidden (show outline).
+    func setThumbnailSidebarOpen(_ isOpen: Bool) {
+        let name = isOpen ? Self.thumbnailCloseIconName : Self.thumbnailOpenIconName
+        applySymbol(name, to: thumbnailButton)
     }
 
     /// Enable/disable the model-backed AI buttons (disabled when the model
@@ -377,8 +388,8 @@ class AutoHideToolbar: NSView {
         leftDivider.frame = NSRect(x: x, y: (bounds.height - dividerH) / 2, width: dividerW, height: dividerH)
         x += dividerW + dividerPad
 
-        // [save] [crop]
-        saveButton.frame = NSRect(x: x, y: y, width: buttonSize, height: buttonSize)
+        // [thumbnails] [crop]
+        thumbnailButton.frame = NSRect(x: x, y: y, width: buttonSize, height: buttonSize)
         x += buttonSize + gap
         cropButton.frame = NSRect(x: x, y: y, width: buttonSize, height: buttonSize)
         x += buttonSize + dividerPad
@@ -466,8 +477,8 @@ class AutoHideToolbar: NSView {
             onFlipHorizontalTap()
         } else if sender == flipVerticalButton {
             onFlipVerticalTap()
-        } else if sender == saveButton {
-            onSaveTap()
+        } else if sender == thumbnailButton {
+            onThumbnailToggle()
         } else if sender == deleteButton {
             onDeleteTap()
         } else if sender == exitButton {

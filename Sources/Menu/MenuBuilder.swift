@@ -145,6 +145,11 @@ class MenuBuilder {
         actionItem(viewMenu, t("Play/Pause"), #selector(MenuActions.playPause(_:)))
         actionItem(viewMenu, t("Start/Stop Slideshow"), #selector(MenuActions.startStopSlideshow(_:)))
         viewMenu.addItem(NSMenuItem.separator())
+        // Thumbnail sidebar toggle - title changes based on state
+        let thumbnailItem = NSMenuItem(title: t("Show Thumbnails"), action: #selector(MenuActions.toggleThumbnails(_:)), keyEquivalent: "t")
+        thumbnailItem.target = actions
+        viewMenu.addItem(thumbnailItem)
+        viewMenu.addItem(NSMenuItem.separator())
 
         let enterFullScreenItem = NSMenuItem(title: t("Enter Full Screen"), action: #selector(MenuActions.toggleFullScreenAction(_:)), keyEquivalent: "")
         enterFullScreenItem.target = actions
@@ -322,6 +327,13 @@ final class MenuActions: NSObject, NSMenuItemValidation {
     @objc func copy(_ sender: Any?) { MenuBuilder.activeWindowProvider?()?.copyImage() }
     @objc func paste(_ sender: Any?) { MenuBuilder.activeWindowProvider?()?.pasteImage() }
     @objc func setAsWallpaper(_ sender: Any?) { MenuBuilder.activeWindowProvider?()?.setAsWallpaper() }
+    @objc func toggleThumbnails(_ sender: Any?) { MenuBuilder.activeWindowProvider?()?.toggleThumbnailSidebar() }
+
+    /// Notify menu to update (call after thumbnail sidebar state changes)
+    func notifyMenuUpdate() {
+        // Force menu validation by posting a notification
+        NotificationCenter.default.post(name: NSNotification.Name("MenuNeedsUpdate"), object: nil)
+    }
 
     // MARK: - NSMenuItemValidation
 
@@ -352,6 +364,15 @@ final class MenuActions: NSObject, NSMenuItemValidation {
             return win.hasCurrentImage && !win.isBatchRunning && !win.isCurrentImageAnimated && win.imageCount > 1
         case #selector(crop(_:)):
             return win.hasCurrentImage && !win.isBatchRunning && !win.isCurrentImageAnimated
+        case #selector(toggleThumbnails(_:)):
+            // Update title based on current state
+            let t = L10n.shared.t
+            if win.isThumbnailSidebarVisible {
+                menuItem.title = t("Hide Thumbnails")
+            } else {
+                menuItem.title = t("Show Thumbnails")
+            }
+            return win.imageCount > 0
         default:
             break
         }

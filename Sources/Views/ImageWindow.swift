@@ -154,6 +154,10 @@ class ImageWindow: NSObject, NSWindowDelegate, NSMenuDelegate {
     private var slideshowPausedForMenu = false
     /// Track if Live Photo was paused for context menu
     private var livePhotoPausedForMenu = false
+    /// Thumbnail sidebar view (nil when hidden)
+    private var thumbnailSidebar: ThumbnailSidebarView?
+    /// Whether the thumbnail sidebar is currently visible
+    private var thumbnailSidebarVisible = false
 
     private var closeObserver: NSObjectProtocol?
 
@@ -296,8 +300,8 @@ class ImageWindow: NSObject, NSWindowDelegate, NSMenuDelegate {
             onFlipVerticalTap: { [weak self] in
                 self?.flipVerticalAction()
             },
-            onSaveTap: { [weak self] in
-                self?.saveCurrentRotation()
+            onThumbnailToggle: { [weak self] in
+                self?.toggleThumbnailSidebar()
             },
             onDeleteTap: { [weak self] in
                 self?.deleteCurrentImage()
@@ -680,6 +684,9 @@ class ImageWindow: NSObject, NSWindowDelegate, NSMenuDelegate {
         // Show/hide navigation buttons based on image count
         updateNavButtonsVisibility()
 
+        // Update thumbnail sidebar if visible
+        updateThumbnailSidebar()
+
         if !imageURLs.isEmpty {
             loadImage(at: startIdx)
         } else {
@@ -727,6 +734,9 @@ class ImageWindow: NSObject, NSWindowDelegate, NSMenuDelegate {
 
         currentIndex = index
         let url = imageURLs[index]
+
+        // Update thumbnail sidebar selection
+        thumbnailSidebar?.currentIndex = index
 
 
         // Large-file warning (spec: 大图警告): a single image over 50 MB shows
@@ -1714,6 +1724,61 @@ class ImageWindow: NSObject, NSWindowDelegate, NSMenuDelegate {
         } catch {
             showStatusMessage(L10n.shared.tf("Failed to set wallpaper: %@", error.localizedDescription))
         }
+    }
+
+    // MARK: - Thumbnail Sidebar
+
+    /// Toggle the thumbnail sidebar visibility.
+    func toggleThumbnailSidebar() {
+        if thumbnailSidebarVisible {
+            hideThumbnailSidebar()
+        } else {
+            showThumbnailSidebar()
+        }
+        // Update toolbar button state
+        toolbar?.setThumbnailSidebarOpen(thumbnailSidebarVisible)
+        // Update menu item validation
+        MenuActions.shared.notifyMenuUpdate()
+    }
+
+    private func showThumbnailSidebar() {
+        guard !thumbnailSidebarVisible else { return }
+        let sidebar = ThumbnailSidebarView()
+        sidebar.setImageURLs(imageURLs)
+        sidebar.currentIndex = currentIndex
+        sidebar.onThumbnailClick = { [weak self] index in
+            self?.goToImage(at: index)
+        }
+        container?.thumbnailSidebar = sidebar
+        container?.addSubview(sidebar)
+        self.thumbnailSidebar = sidebar
+        thumbnailSidebarVisible = true
+        container?.layoutChildren()
+    }
+
+    private func hideThumbnailSidebar() {
+        guard thumbnailSidebarVisible, let sidebar = thumbnailSidebar else { return }
+        sidebar.removeFromSuperview()
+        container?.thumbnailSidebar = nil
+        self.thumbnailSidebar = nil
+        thumbnailSidebarVisible = false
+        container?.layoutChildren()
+    }
+
+    /// Update thumbnail sidebar with current image list and selection.
+    private func updateThumbnailSidebar() {
+        guard let sidebar = thumbnailSidebar else { return }
+        sidebar.setImageURLs(imageURLs)
+        sidebar.currentIndex = currentIndex
+    }
+
+    /// Navigate to a specific image by index.
+    private func goToImage(at index: Int) {
+        guard index >= 0, index < imageURLs.count, index != currentIndex else { return }
+        saveCurrentOverlays()
+        currentIndex = index
+        loadImage(at: index)
+        thumbnailSidebar?.currentIndex = index
     }
 
     /// Encode a CGImage to file data in the format suggested by the extension.
@@ -4441,6 +4506,8 @@ class ImageWindow: NSObject, NSWindowDelegate, NSMenuDelegate {
         oneClickItem.isEnabled = !isAnimated
         menu.addItem(.separator())
         _ = item(t("Set as Wallpaper"), #selector(contextSetAsWallpaper))
+        let thumbnailTitle = thumbnailSidebarVisible ? t("Hide Thumbnails") : t("Show Thumbnails")
+        _ = item(thumbnailTitle, #selector(contextToggleThumbnails))
         menu.addItem(.separator())
         _ = item(t("Exit"), #selector(contextExit))
         return menu
@@ -4479,6 +4546,7 @@ class ImageWindow: NSObject, NSWindowDelegate, NSMenuDelegate {
     @objc private func contextAIDedup() { runAIDedup() }
     @objc private func contextAIOneClick() { runAIOneClickEnhance() }
     @objc private func contextSetAsWallpaper() { setAsWallpaper() }
+    @objc private func contextToggleThumbnails() { toggleThumbnailSidebar() }
     @objc private func contextExit() { NSApp.terminate(nil) }
 
     // MARK: - NSMenuDelegate
@@ -4671,6 +4739,9 @@ class ImageWindow: NSObject, NSWindowDelegate, NSMenuDelegate {
 
     /// Number of images in the queue (for dedup availability check).
     var imageCount: Int { imageURLs.count }
+
+    /// Whether the thumbnail sidebar is currently visible.
+    var isThumbnailSidebarVisible: Bool { thumbnailSidebarVisible }
 
     /// True while the AI one-click batch runs (locks most actions).
     var isBatchRunning: Bool { batchRunning }
