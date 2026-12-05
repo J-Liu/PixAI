@@ -225,6 +225,10 @@ class ImageWindow: NSObject, NSWindowDelegate, NSMenuDelegate {
             // Reset image position when drag ends
             self?.resetNavigateDragOffset()
         }
+        imageView.onNavigateFromZoomed = { [weak self] in
+            // Reset zoom state when navigating from zoomed-in state
+            self?.container?.imageView?.resetToFit()
+        }
         container.imageView = imageView
         container.addSubview(imageView)
 

@@ -68,6 +68,8 @@ class ZoomableImageView: NSView {
     var onNavigateDragProgress: ((CGFloat) -> Void)?
     /// Called when drag-to-navigate ends (delta = 0 means cancelled/reset).
     var onNavigateDragEnd: ((CGFloat) -> Void)?
+    /// Called when navigation is triggered from zoomed-in state (should reset zoom).
+    var onNavigateFromZoomed: (() -> Void)?
 
     // MARK: - Live Photo state
 
@@ -193,6 +195,15 @@ class ZoomableImageView: NSView {
     private var scrollAccumulatedX: CGFloat = 0
     /// Timer to detect scroll end (macOS doesn't always send .ended phase).
     private var scrollEndTimer: Timer?
+
+    /// "Hit wall" state for zoomed-in images: accumulated X when dragging past edge.
+    private var hitWallAccumulatedX: CGFloat = 0
+    /// Whether currently in "hit wall" mode (at edge, trying to navigate).
+    private var isHitWallMode: Bool = false
+    /// Threshold for "breaking through" the wall to trigger navigation.
+    private let hitWallThreshold: CGFloat = 100
+    /// Reference point when entering hit-wall mode (to track accumulated distance).
+    private var hitWallStartX: CGFloat = 0
 
     private var trackingArea: NSTrackingArea?
 
@@ -423,85 +434,165 @@ class ZoomableImageView: NSView {
         guard image != nil else { return }
 
         // Check if image is larger than view (zoomed in)
-        let imageSize = image?.size ?? .zero
+        let imageSize = imagePixelSize() ?? image?.size ?? .zero
         let scaledSize = NSSize(width: imageSize.width * zoomScale, height: imageSize.height * zoomScale)
-        let isZoomedIn = scaledSize.width > bounds.width || scaledSize.height > bounds.height
+        let isImageLargerThanView = scaledSize.width > bounds.width + 1 || scaledSize.height > bounds.height + 1
 
-        // If zoomed in, handle scroll for panning (both horizontal and vertical)
-        if isZoomedIn && event.hasPreciseScrollingDeltas {
+        Logger.shared.log("[SCROLL] event - deltaX: \(event.scrollingDeltaX), deltaY: \(event.scrollingDeltaY), isImageLargerThanView: \(isImageLargerThanView), scaledSize: \(scaledSize), bounds: \(bounds.size)")
+
+        // Handle precise trackpad scrolling
+        if event.hasPreciseScrollingDeltas {
             let deltaX = event.scrollingDeltaX
             let deltaY = event.scrollingDeltaY
+            let isHorizontalSwipe = abs(deltaX) >= abs(deltaY)
 
-            var newOrigin = imageOrigin
-            // Natural scrolling: delta is in the direction of finger movement
-            // Subtract delta to move content in opposite direction
-            // Note: In AppKit, y-axis points up, so we subtract for both axes
-            newOrigin.x -= deltaX
-            newOrigin.y -= deltaY
-
-            // Clamp origin so image stays within bounds
-            let clampedX: CGFloat
-            let clampedY: CGFloat
-
-            if scaledSize.width > bounds.width {
-                clampedX = max(bounds.width - scaledSize.width, min(0, newOrigin.x))
-            } else {
-                clampedX = (bounds.width - scaledSize.width) / 2
+            // Image smaller than view: horizontal swipe for navigation
+            if !isImageLargerThanView && isHorizontalSwipe {
+                handleNavigationScroll(deltaX: deltaX, event: event)
+                return
             }
 
-            if scaledSize.height > bounds.height {
-                clampedY = max(bounds.height - scaledSize.height, min(0, newOrigin.y))
-            } else {
-                clampedY = (bounds.height - scaledSize.height) / 2
-            }
+            // Image larger than view: handle panning + hit-wall navigation
+            if isImageLargerThanView {
+                // Check if at horizontal edge and swiping towards it
+                let atLeftEdge = imageOrigin.x >= -1 // Allow small tolerance
+                let atRightEdge = imageOrigin.x <= bounds.width - scaledSize.width + 1
+                let swipingRight = deltaX > 0
+                let swipingLeft = deltaX < 0
 
-            imageOrigin = NSPoint(x: clampedX, y: clampedY)
-            needsDisplay = true
-            return
-        }
+                Logger.shared.log("[SCROLL] edge - atLeft: \(atLeftEdge), atRight: \(atRightEdge), originX: \(imageOrigin.x), threshold: \(bounds.width - scaledSize.width)")
 
-        // Non-zoomed state: horizontal swipe for navigation (same as mouse drag)
-        if !isZoomedIn && isFitMode && event.hasPreciseScrollingDeltas {
-            let deltaX = event.scrollingDeltaX
-            let deltaY = event.scrollingDeltaY
-
-            // Only handle horizontal swipes when horizontal dominates
-            if abs(deltaX) > abs(deltaY) {
-                Logger.shared.log("[SCROLL] event - deltaX: \(deltaX), deltaY: \(deltaY), phase: \(event.phase.rawValue), momentumPhase: \(event.momentumPhase.rawValue)")
-
-                // Start new gesture only when finger touches screen (not during momentum scrolling)
-                let isFingerOnScreen = event.phase == .began || (event.phase == .changed && event.momentumPhase.rawValue == 0)
-                if isFingerOnScreen && !isNavigateDragging {
-                    Logger.shared.log("[SCROLL] beginNavigateDrag - startX: 0")
-                    scrollAccumulatedX = 0
-                    beginNavigateDrag(startX: 0)
+                // If horizontal swipe at edge, enter hit-wall mode
+                // atRightEdge + swipingRight: at right edge, swipe left (want to see more right) → go to next
+                // atLeftEdge + swipingLeft: at left edge, swipe right (want to see more left) → go to previous
+                if isHorizontalSwipe && ((atRightEdge && swipingRight) || (atLeftEdge && swipingLeft)) {
+                    handleHitWallScroll(deltaX: deltaX, event: event)
+                    return
                 }
 
-                // During active navigation: accumulate delta and provide visual feedback
-                if isNavigateDragging {
-                    scrollAccumulatedX += deltaX
-                    let resultDeltaX = updateNavigateDrag(currentX: scrollAccumulatedX)
-                    Logger.shared.log("[SCROLL] update - accumulatedX: \(scrollAccumulatedX), resultDeltaX: \(resultDeltaX)")
-
-                    // End gesture when finger lifts - trigger navigation immediately (same as mouse drag)
-                    if event.momentumPhase == .began || event.phase == .ended {
-                        Logger.shared.log("[SCROLL] finger lifted - calling endNavigateDrag with accumulatedX: \(scrollAccumulatedX)")
-                        endNavigateDrag(currentX: scrollAccumulatedX)
-                        scrollAccumulatedX = 0
+                // Exit hit-wall mode if swiping away from edge
+                if isHitWallMode && isHorizontalSwipe {
+                    if (atLeftEdge && swipingRight) || (atRightEdge && swipingLeft) {
+                        isHitWallMode = false
+                        hitWallAccumulatedX = 0
+                        onNavigateDragEnd?(0)
                     }
                 }
-                // Ignore momentum events after navigation ended
 
+                // Normal panning (not at edge or vertical swipe)
+                if !isHitWallMode {
+                    var newOrigin = imageOrigin
+                    newOrigin.x -= deltaX
+                    newOrigin.y -= deltaY
+
+                    // Clamp origin
+                    let clampedX: CGFloat
+                    let clampedY: CGFloat
+
+                    if scaledSize.width > bounds.width {
+                        clampedX = max(bounds.width - scaledSize.width, min(0, newOrigin.x))
+                    } else {
+                        clampedX = (bounds.width - scaledSize.width) / 2
+                    }
+
+                    if scaledSize.height > bounds.height {
+                        clampedY = max(bounds.height - scaledSize.height, min(0, newOrigin.y))
+                    } else {
+                        clampedY = (bounds.height - scaledSize.height) / 2
+                    }
+
+                    imageOrigin = NSPoint(x: clampedX, y: clampedY)
+                    needsDisplay = true
+                    layoutLivePhotoChrome()
+                }
                 return
             }
         }
 
-        // For non-precise (mouse wheel) scrolling, still do zoom
+        // For non-precise (mouse wheel) scrolling, do zoom
         if !event.hasPreciseScrollingDeltas {
             let cursor = convert(event.locationInWindow, from: nil)
             let steps = event.scrollingDeltaY > 0 ? 1 : (event.scrollingDeltaY < 0 ? -1 : 0)
             if steps != 0 {
                 zoom(by: pow(Self.zoomStepFactor, CGFloat(steps)), centeredOn: cursor)
+            }
+        }
+    }
+
+    /// Handle navigation scroll for images smaller than view.
+    private func handleNavigationScroll(deltaX: CGFloat, event: NSEvent) {
+        Logger.shared.log("[SCROLL] nav - deltaX: \(deltaX), phase: \(event.phase.rawValue), momentumPhase: \(event.momentumPhase.rawValue)")
+
+        let isFingerOnScreen = event.phase == .began || (event.phase == .changed && event.momentumPhase.rawValue == 0)
+        if isFingerOnScreen && !isNavigateDragging {
+            scrollAccumulatedX = 0
+            beginNavigateDrag(startX: 0)
+        }
+
+        if isNavigateDragging {
+            // Negate scroll delta to match mouse drag direction
+            // Scroll: left swipe = +deltaX, but mouse drag: left swipe = -deltaX
+            scrollAccumulatedX -= deltaX
+            _ = updateNavigateDrag(currentX: scrollAccumulatedX)
+
+            if event.momentumPhase == .began || event.phase == .ended {
+                endNavigateDrag(currentX: scrollAccumulatedX)
+                scrollAccumulatedX = 0
+            }
+        }
+    }
+
+    /// Handle "hit wall" scroll for zoomed-in images at edge.
+    private func handleHitWallScroll(deltaX: CGFloat, event: NSEvent) {
+        let isFingerOnScreen = event.phase == .began || (event.phase == .changed && event.momentumPhase.rawValue == 0)
+
+        // Start hit-wall mode on finger touch
+        if isFingerOnScreen && !isHitWallMode {
+            isHitWallMode = true
+            hitWallAccumulatedX = 0
+            Logger.shared.log("[HITWALL] enter hit-wall mode")
+        }
+
+        if isHitWallMode {
+            // Negate scroll delta to match mouse drag direction
+            // Scroll: left swipe = +deltaX, but mouse drag: left swipe = -deltaX
+            hitWallAccumulatedX -= deltaX
+
+            // Provide visual feedback with square root damping for rubber band effect
+            // This gives noticeable movement with increasing resistance
+            let sign: CGFloat = hitWallAccumulatedX >= 0 ? 1 : -1
+            let dampedOffset = sign * sqrt(abs(hitWallAccumulatedX)) * 3.5
+            onNavigateDragProgress?(dampedOffset)
+
+            Logger.shared.log("[HITWALL] accumulated: \(hitWallAccumulatedX), damped: \(dampedOffset)")
+
+            // Check for break-through
+            if abs(hitWallAccumulatedX) > hitWallThreshold {
+                Logger.shared.log("[HITWALL] break through! navigating...")
+                // Trigger navigation
+                if hitWallAccumulatedX > 0 {
+                    onNavigateFromDrag?(hitWallAccumulatedX)
+                } else {
+                    onNavigateFromDrag?(hitWallAccumulatedX)
+                }
+                onNavigateFromZoomed?()
+                onNavigateDragEnd?(hitWallAccumulatedX)
+
+                // Reset state
+                isHitWallMode = false
+                hitWallAccumulatedX = 0
+                return
+            }
+
+            // End on finger lift
+            if event.momentumPhase == .began || event.phase == .ended {
+                Logger.shared.log("[HITWALL] finger lifted, accumulated: \(hitWallAccumulatedX)")
+                // If didn't break through, snap back
+                if abs(hitWallAccumulatedX) <= hitWallThreshold {
+                    onNavigateDragEnd?(0)
+                }
+                isHitWallMode = false
+                hitWallAccumulatedX = 0
             }
         }
     }
@@ -524,13 +615,18 @@ class ZoomableImageView: NSView {
             return
         }
 
-        // In fit mode, track horizontal drag for navigation
-        if isFitMode {
-            Logger.shared.log("[MOUSE] mouseDown - startX: \(event.locationInWindow.x)")
+        // Check if image is larger than view
+        let imageSize = image?.size ?? .zero
+        let scaledSize = NSSize(width: imageSize.width * zoomScale, height: imageSize.height * zoomScale)
+        let isImageLargerThanView = scaledSize.width > bounds.width || scaledSize.height > bounds.height
+
+        // For images smaller than view, start navigation drag
+        if !isImageLargerThanView {
+            Logger.shared.log("[MOUSE] mouseDown (small image) - startX: \(event.locationInWindow.x)")
             beginNavigateDrag(startX: event.locationInWindow.x)
         }
 
-        // Begin panning (clamped to center when the image is smaller than the view).
+        // Begin panning
         isPanning = true
         panStartPoint = convert(event.locationInWindow, from: nil)
         panStartOrigin = imageOrigin
@@ -545,21 +641,86 @@ class ZoomableImageView: NSView {
             return
         }
 
-        // In fit mode, track horizontal drag for navigation with visual feedback
-        if isFitMode && isNavigateDragging {
+        // Check if image is larger than view
+        let imageSize = image?.size ?? .zero
+        let scaledSize = NSSize(width: imageSize.width * zoomScale, height: imageSize.height * zoomScale)
+        let isImageLargerThanView = scaledSize.width > bounds.width || scaledSize.height > bounds.height
+
+        // For images smaller than view: navigation drag
+        if !isImageLargerThanView && isNavigateDragging {
             let deltaX = updateNavigateDrag(currentX: event.locationInWindow.x)
-            Logger.shared.log("[MOUSE] mouseDragged - currentX: \(event.locationInWindow.x), deltaX: \(deltaX)")
+            Logger.shared.log("[MOUSE] mouseDragged (small image) - currentX: \(event.locationInWindow.x), deltaX: \(deltaX)")
             if abs(deltaX) > 10 {
                 isPanning = false
+            }
+            return
+        }
+
+        // For images larger than view: panning with potential hit-wall
+        guard isPanning else { return }
+        let point = convert(event.locationInWindow, from: nil)
+        let dragDeltaX = point.x - panStartPoint.x
+        let dragDeltaY = point.y - panStartPoint.y
+
+        // Check if at edge after panning
+        let atLeftEdge = imageOrigin.x >= -1
+        let atRightEdge = imageOrigin.x <= bounds.width - scaledSize.width + 1
+
+        // Detect horizontal drag at edge (hit-wall condition)
+        if isImageLargerThanView {
+            let horizontalDominant = abs(dragDeltaX) > abs(dragDeltaY) * 1.5
+            let draggingRight = dragDeltaX > 0
+            let draggingLeft = dragDeltaX < 0
+
+            // Enter hit-wall mode: at edge and dragging further into the edge
+            if horizontalDominant && ((atLeftEdge && draggingRight) || (atRightEdge && draggingLeft)) {
+                if !isHitWallMode {
+                    isHitWallMode = true
+                    hitWallStartX = point.x
+                    hitWallAccumulatedX = 0
+                    Logger.shared.log("[MOUSE] enter hit-wall mode at \(atLeftEdge ? "left" : "right") edge, startX: \(hitWallStartX)")
+                }
+
+                // Accumulate hit-wall distance from when we entered hit-wall mode
+                hitWallAccumulatedX = point.x - hitWallStartX
+
+                // Square root damping for rubber band effect
+                let sign: CGFloat = hitWallAccumulatedX >= 0 ? 1 : -1
+                let dampedOffset = sign * sqrt(abs(hitWallAccumulatedX)) * 3.5
+                onNavigateDragProgress?(dampedOffset)
+
+                Logger.shared.log("[MOUSE] hit-wall accumulated: \(hitWallAccumulatedX), damped: \(dampedOffset)")
+
+                // Check for break-through
+                if abs(hitWallAccumulatedX) > hitWallThreshold {
+                    Logger.shared.log("[MOUSE] break through!")
+                    onNavigateFromDrag?(hitWallAccumulatedX)
+                    onNavigateFromZoomed?()
+                    onNavigateDragEnd?(hitWallAccumulatedX)
+                    isHitWallMode = false
+                    hitWallAccumulatedX = 0
+                    isPanning = false
+                }
                 return
+            }
+
+            // Exit hit-wall mode if dragging away from edge
+            if isHitWallMode && horizontalDominant {
+                if (atLeftEdge && draggingLeft) || (atRightEdge && draggingRight) {
+                    Logger.shared.log("[MOUSE] exit hit-wall mode")
+                    isHitWallMode = false
+                    hitWallAccumulatedX = 0
+                    onNavigateDragEnd?(0)
+                    panStartPoint = point
+                    panStartOrigin = imageOrigin
+                }
             }
         }
 
-        guard isPanning else { return }
-        let point = convert(event.locationInWindow, from: nil)
+        // Normal panning
         imageOrigin = NSPoint(
-            x: panStartOrigin.x + (point.x - panStartPoint.x),
-            y: panStartOrigin.y + (point.y - panStartPoint.y)
+            x: panStartOrigin.x + dragDeltaX,
+            y: panStartOrigin.y + dragDeltaY
         )
         clampOrigin()
         needsDisplay = true
@@ -573,11 +734,19 @@ class ZoomableImageView: NSView {
             return
         }
 
+        // Handle hit-wall mode end
+        if isHitWallMode {
+            Logger.shared.log("[MOUSE] mouseUp - hit-wall end, accumulated: \(hitWallAccumulatedX)")
+            // Snap back if didn't break through
+            onNavigateDragEnd?(0)
+            isHitWallMode = false
+            hitWallAccumulatedX = 0
+        }
+
         // Handle navigation drag end
         if isNavigateDragging {
             Logger.shared.log("[MOUSE] mouseUp - currentX: \(event.locationInWindow.x)")
             endNavigateDrag(currentX: event.locationInWindow.x)
-            return
         }
 
         if isPanning {
@@ -673,9 +842,8 @@ class ZoomableImageView: NSView {
         }
     }
 
-    /// Apply a visual offset for navigation drag feedback (used in fit mode).
+    /// Apply a visual offset for navigation drag feedback.
     func setNavigateDragOffset(_ offset: CGFloat) {
-        guard isFitMode else { return }
         navigateDragVisualOffset = offset
         needsDisplay = true
         layoutLivePhotoChrome()
@@ -865,7 +1033,7 @@ class ZoomableImageView: NSView {
         guard let size = drawnSize(), let context = NSGraphicsContext.current else { return }
         // Apply navigation drag visual offset
         var drawOrigin = imageOrigin
-        if isFitMode && navigateDragVisualOffset != 0 {
+        if navigateDragVisualOffset != 0 {
             drawOrigin.x += navigateDragVisualOffset
         }
         let rect = NSRect(origin: drawOrigin, size: size)
