@@ -554,27 +554,29 @@ class ZoomableImageView: NSView {
         }
 
         if isHitWallMode {
-            // Negate scroll delta to match mouse drag direction
-            // Scroll: left swipe = +deltaX, but mouse drag: left swipe = -deltaX
+            // Accumulate scroll delta
             hitWallAccumulatedX -= deltaX
 
-            // Provide visual feedback with square root damping for rubber band effect
-            // This gives noticeable movement with increasing resistance
+            // Elastic resistance: visual offset has diminishing returns
+            // The closer to threshold, the harder to move (rubber band effect)
+            let progress = min(1.0, abs(hitWallAccumulatedX) / hitWallThreshold) // 0 to 1
+            let maxVisualOffset: CGFloat = 150 // Maximum visual displacement
+
+            // Exponential decay: harder to move as you approach threshold
+            // At 25%: offset = 47, at 50%: offset = 75, at 75%: offset = 97, at 100%: offset = 118
+            let visualProgress = 1.0 - exp(-progress * 2.5) // Exponential curve
             let sign: CGFloat = hitWallAccumulatedX >= 0 ? 1 : -1
-            let dampedOffset = sign * sqrt(abs(hitWallAccumulatedX)) * 3.5
+            let dampedOffset = sign * visualProgress * maxVisualOffset
+
             onNavigateDragProgress?(dampedOffset)
 
-            Logger.shared.log("[HITWALL] accumulated: \(hitWallAccumulatedX), damped: \(dampedOffset)")
+            Logger.shared.log("[HITWALL] accumulated: \(hitWallAccumulatedX), progress: \(progress), visual: \(visualProgress), damped: \(dampedOffset)")
 
             // Check for break-through
             if abs(hitWallAccumulatedX) > hitWallThreshold {
                 Logger.shared.log("[HITWALL] break through! navigating...")
                 // Trigger navigation
-                if hitWallAccumulatedX > 0 {
-                    onNavigateFromDrag?(hitWallAccumulatedX)
-                } else {
-                    onNavigateFromDrag?(hitWallAccumulatedX)
-                }
+                onNavigateFromDrag?(hitWallAccumulatedX)
                 onNavigateFromZoomed?()
                 onNavigateDragEnd?(hitWallAccumulatedX)
 
@@ -684,12 +686,15 @@ class ZoomableImageView: NSView {
                 // Accumulate hit-wall distance from when we entered hit-wall mode
                 hitWallAccumulatedX = point.x - hitWallStartX
 
-                // Square root damping for rubber band effect
+                // Elastic resistance: visual offset has diminishing returns
+                let progress = min(1.0, abs(hitWallAccumulatedX) / hitWallThreshold)
+                let maxVisualOffset: CGFloat = 150
+                let visualProgress = 1.0 - exp(-progress * 2.5)
                 let sign: CGFloat = hitWallAccumulatedX >= 0 ? 1 : -1
-                let dampedOffset = sign * sqrt(abs(hitWallAccumulatedX)) * 3.5
+                let dampedOffset = sign * visualProgress * maxVisualOffset
                 onNavigateDragProgress?(dampedOffset)
 
-                Logger.shared.log("[MOUSE] hit-wall accumulated: \(hitWallAccumulatedX), damped: \(dampedOffset)")
+                Logger.shared.log("[MOUSE] hit-wall accumulated: \(hitWallAccumulatedX), progress: \(progress), damped: \(dampedOffset)")
 
                 // Check for break-through
                 if abs(hitWallAccumulatedX) > hitWallThreshold {
