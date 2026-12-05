@@ -10,13 +10,11 @@ import AVFoundation
 ///
 /// Behavior (per spec):
 ///   - Mouse wheel: zoom centered on the cursor, 10% step per notch.
-///     Per Apple's docs, `scrollingDeltaY` is the preferred delta property; when
-///     `hasPreciseScrollingDeltas` is false the value is a coarse line count
-///     (one notch = one 10% step). Precise trackpad deltas are accumulated in
-///     points and converted to whole 10% steps.
 ///   - Trackpad pinch: zoom centered on the pinch location. Per Apple's docs,
 ///     `NSEvent.magnification` is the fractional delta since the previous event,
 ///     so `1 + magnification` is the multiplicative factor for this event.
+///   - Trackpad scroll: when zoomed in, scrolls the image naturally; horizontal
+///     swipe navigates to previous/next image (left = previous, right = next).
 ///   - Double-click: toggle between "fit to window" and 100% — the first use
 ///     fits, the next switches to 100%, the next fits again, and so on.
 ///   - Drag: pan the view while zoomed in; clamped so the image always covers
@@ -37,7 +35,6 @@ class ZoomableImageView: NSView {
             guard oldValue !== image else { return }
             isFitMode = true
             nextToggleIsFit = true
-            pendingPreciseDelta = 0
             resetToFit()
             startFade(from: oldValue)
         }
@@ -122,10 +119,6 @@ class ZoomableImageView: NSView {
     static let maxZoom: CGFloat = 10.0
     /// Multiplicative factor per wheel notch (10% step).
     static let zoomStepFactor: CGFloat = 1.1
-    /// Trackpad travel (points) that counts as one 10% step for precise deltas.
-    private static let preciseScrollStepPoints: CGFloat = 12
-
-    private var pendingPreciseDelta: CGFloat = 0
 
     // MARK: - Crossfade transition (config: imageTransitionDuration; 0 = off)
 
@@ -196,6 +189,10 @@ class ZoomableImageView: NSView {
     private var navigateDragStartX: CGFloat = 0
     /// Visual offset for navigation drag feedback.
     private var navigateDragVisualOffset: CGFloat = 0
+    /// Accumulated scroll X for trackpad navigation (in fit mode, non-zoomed).
+    private var scrollAccumulatedX: CGFloat = 0
+    /// Timer to detect scroll end (macOS doesn't always send .ended phase).
+    private var scrollEndTimer: Timer?
 
     private var trackingArea: NSTrackingArea?
 
@@ -424,18 +421,84 @@ class ZoomableImageView: NSView {
 
     override func scrollWheel(with event: NSEvent) {
         guard image != nil else { return }
-        let cursor = convert(event.locationInWindow, from: nil)
 
-        if event.hasPreciseScrollingDeltas {
-            // Trackpad / precise mouse: accumulate points; one 10% step per threshold.
-            pendingPreciseDelta += event.scrollingDeltaY
-            let steps = Int((pendingPreciseDelta / Self.preciseScrollStepPoints).rounded())
-            if steps != 0 {
-                zoom(by: pow(Self.zoomStepFactor, CGFloat(steps)), centeredOn: cursor)
-                pendingPreciseDelta -= CGFloat(steps) * Self.preciseScrollStepPoints
+        // Check if image is larger than view (zoomed in)
+        let imageSize = image?.size ?? .zero
+        let scaledSize = NSSize(width: imageSize.width * zoomScale, height: imageSize.height * zoomScale)
+        let isZoomedIn = scaledSize.width > bounds.width || scaledSize.height > bounds.height
+
+        // If zoomed in, handle scroll for panning (both horizontal and vertical)
+        if isZoomedIn && event.hasPreciseScrollingDeltas {
+            let deltaX = event.scrollingDeltaX
+            let deltaY = event.scrollingDeltaY
+
+            var newOrigin = imageOrigin
+            // Natural scrolling: delta is in the direction of finger movement
+            // Subtract delta to move content in opposite direction
+            // Note: In AppKit, y-axis points up, so we subtract for both axes
+            newOrigin.x -= deltaX
+            newOrigin.y -= deltaY
+
+            // Clamp origin so image stays within bounds
+            let clampedX: CGFloat
+            let clampedY: CGFloat
+
+            if scaledSize.width > bounds.width {
+                clampedX = max(bounds.width - scaledSize.width, min(0, newOrigin.x))
+            } else {
+                clampedX = (bounds.width - scaledSize.width) / 2
             }
-        } else {
-            // Generic wheel (coarse line deltas per Apple's docs): one notch = one 10% step.
+
+            if scaledSize.height > bounds.height {
+                clampedY = max(bounds.height - scaledSize.height, min(0, newOrigin.y))
+            } else {
+                clampedY = (bounds.height - scaledSize.height) / 2
+            }
+
+            imageOrigin = NSPoint(x: clampedX, y: clampedY)
+            needsDisplay = true
+            return
+        }
+
+        // Non-zoomed state: horizontal swipe for navigation (same as mouse drag)
+        if !isZoomedIn && isFitMode && event.hasPreciseScrollingDeltas {
+            let deltaX = event.scrollingDeltaX
+            let deltaY = event.scrollingDeltaY
+
+            // Only handle horizontal swipes when horizontal dominates
+            if abs(deltaX) > abs(deltaY) {
+                Logger.shared.log("[SCROLL] event - deltaX: \(deltaX), deltaY: \(deltaY), phase: \(event.phase.rawValue), momentumPhase: \(event.momentumPhase.rawValue)")
+
+                // Start new gesture only when finger touches screen (not during momentum scrolling)
+                let isFingerOnScreen = event.phase == .began || (event.phase == .changed && event.momentumPhase.rawValue == 0)
+                if isFingerOnScreen && !isNavigateDragging {
+                    Logger.shared.log("[SCROLL] beginNavigateDrag - startX: 0")
+                    scrollAccumulatedX = 0
+                    beginNavigateDrag(startX: 0)
+                }
+
+                // During active navigation: accumulate delta and provide visual feedback
+                if isNavigateDragging {
+                    scrollAccumulatedX += deltaX
+                    let resultDeltaX = updateNavigateDrag(currentX: scrollAccumulatedX)
+                    Logger.shared.log("[SCROLL] update - accumulatedX: \(scrollAccumulatedX), resultDeltaX: \(resultDeltaX)")
+
+                    // End gesture when finger lifts - trigger navigation immediately (same as mouse drag)
+                    if event.momentumPhase == .began || event.phase == .ended {
+                        Logger.shared.log("[SCROLL] finger lifted - calling endNavigateDrag with accumulatedX: \(scrollAccumulatedX)")
+                        endNavigateDrag(currentX: scrollAccumulatedX)
+                        scrollAccumulatedX = 0
+                    }
+                }
+                // Ignore momentum events after navigation ended
+
+                return
+            }
+        }
+
+        // For non-precise (mouse wheel) scrolling, still do zoom
+        if !event.hasPreciseScrollingDeltas {
+            let cursor = convert(event.locationInWindow, from: nil)
             let steps = event.scrollingDeltaY > 0 ? 1 : (event.scrollingDeltaY < 0 ? -1 : 0)
             if steps != 0 {
                 zoom(by: pow(Self.zoomStepFactor, CGFloat(steps)), centeredOn: cursor)
@@ -463,8 +526,8 @@ class ZoomableImageView: NSView {
 
         // In fit mode, track horizontal drag for navigation
         if isFitMode {
-            isNavigateDragging = false
-            navigateDragStartX = event.locationInWindow.x
+            Logger.shared.log("[MOUSE] mouseDown - startX: \(event.locationInWindow.x)")
+            beginNavigateDrag(startX: event.locationInWindow.x)
         }
 
         // Begin panning (clamped to center when the image is smaller than the view).
@@ -483,16 +546,11 @@ class ZoomableImageView: NSView {
         }
 
         // In fit mode, track horizontal drag for navigation with visual feedback
-        if isFitMode {
-            let currentX = event.locationInWindow.x
-            let deltaX = currentX - navigateDragStartX
-
-            // Start navigation drag after 10px threshold
+        if isFitMode && isNavigateDragging {
+            let deltaX = updateNavigateDrag(currentX: event.locationInWindow.x)
+            Logger.shared.log("[MOUSE] mouseDragged - currentX: \(event.locationInWindow.x), deltaX: \(deltaX)")
             if abs(deltaX) > 10 {
-                isNavigateDragging = true
                 isPanning = false
-                // Provide continuous drag progress for visual image movement
-                onNavigateDragProgress?(deltaX)
                 return
             }
         }
@@ -517,16 +575,8 @@ class ZoomableImageView: NSView {
 
         // Handle navigation drag end
         if isNavigateDragging {
-            let currentX = event.locationInWindow.x
-            let deltaX = currentX - navigateDragStartX
-
-            // Trigger navigation if dragged enough (> 50px)
-            if abs(deltaX) > 50 {
-                onNavigateFromDrag?(deltaX)
-            }
-            // Reset visual drag
-            onNavigateDragEnd?(deltaX)
-            isNavigateDragging = false
+            Logger.shared.log("[MOUSE] mouseUp - currentX: \(event.locationInWindow.x)")
+            endNavigateDrag(currentX: event.locationInWindow.x)
             return
         }
 
@@ -535,6 +585,39 @@ class ZoomableImageView: NSView {
             updateCursor()
         }
     }
+
+    // MARK: - Navigation drag helpers (shared by mouse drag and trackpad scroll)
+
+    /// Begin a navigation drag from the given start X position.
+    func beginNavigateDrag(startX: CGFloat) {
+        Logger.shared.log("[NAV] begin - startX: \(startX)")
+        navigateDragStartX = startX
+        isNavigateDragging = true
+    }
+
+    /// Update navigation drag with current X position. Returns the delta from start.
+    func updateNavigateDrag(currentX: CGFloat) -> CGFloat {
+        let deltaX = currentX - navigateDragStartX
+        Logger.shared.log("[NAV] update - currentX: \(currentX), startX: \(navigateDragStartX), deltaX: \(deltaX)")
+        if abs(deltaX) > 10 {
+            onNavigateDragProgress?(deltaX)
+        }
+        return deltaX
+    }
+
+    /// End navigation drag with current X position. Triggers navigation if threshold exceeded.
+    func endNavigateDrag(currentX: CGFloat) {
+        let deltaX = currentX - navigateDragStartX
+        Logger.shared.log("[NAV] end - currentX: \(currentX), startX: \(navigateDragStartX), deltaX: \(deltaX), willNavigate: \(abs(deltaX) > 50)")
+        if abs(deltaX) > 50 {
+            onNavigateFromDrag?(deltaX)
+        }
+        onNavigateDragEnd?(deltaX)
+        isNavigateDragging = false
+    }
+
+    /// Whether a navigation drag is currently in progress.
+    var navigateDragging: Bool { isNavigateDragging }
 
     // MARK: - Cursor feedback (hand when zoomed in, closed hand while dragging)
 
