@@ -64,6 +64,9 @@ class ZoomableImageView: NSView {
     /// Positive deltaX = drag right (go to previous), negative = drag left (go to next).
     var onNavigateFromDrag: ((CGFloat) -> Void)?
 
+    /// Called when the view should resign focus (e.g., on mouse down).
+    var onResignFocus: (() -> Void)?
+
     /// Called continuously during drag-to-navigate for visual feedback.
     var onNavigateDragProgress: ((CGFloat) -> Void)?
     /// Called when drag-to-navigate ends (delta = 0 means cancelled/reset).
@@ -589,6 +592,9 @@ class ZoomableImageView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         guard image != nil else { return }
+
+        // Make any text field resign first responder when clicking on image
+        onResignFocus?()
 
         // Selection mode: forward to callback
         if isSelectionMode {

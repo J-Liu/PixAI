@@ -19,6 +19,8 @@ class StatusBarView: NSView {
     private let onZoomOut: () -> Void
     private let onFitToggle: () -> Void
     var onZoomValueChange: ((Int) -> Void)?
+    var onResignFocus: (() -> Void)?
+    var onInvalidZoomInput: (() -> Void)?
 
     // Character widths (monospaced font, ~7px per char)
     private static let charWidth: CGFloat = 7
@@ -58,8 +60,9 @@ class StatusBarView: NSView {
         configureButton(zoomInButton, symbolName: "plus")
         configureButton(fitButton, symbolName: "arrow.down.left.and.arrow.up.right")
 
-        // Set up zoom field delegate
+        // Set up zoom field delegate and change notification
         zoomField.delegate = self
+        NotificationCenter.default.addObserver(self, selector: #selector(zoomFieldTextChanged(_:)), name: NSControl.textDidChangeNotification, object: zoomField)
 
         addSubview(filenameLabel)
         addSubview(fileSizeLabel)
@@ -119,12 +122,46 @@ class StatusBarView: NSView {
     }
 
     @objc private func buttonTapped(_ sender: NSButton) {
+        // Make zoom field resign first responder when any button is tapped
+        if zoomField == window?.firstResponder {
+            onResignFocus?()
+        }
+
         if sender == zoomInButton {
             onZoomIn()
         } else if sender == zoomOutButton {
             onZoomOut()
         } else if sender == fitButton {
             onFitToggle()
+        }
+    }
+
+    @objc private func zoomFieldTextChanged(_ notification: Notification) {
+        guard let field = notification.object as? NSTextField, field == zoomField else { return }
+
+        // Get the current text and filter it
+        let currentText = field.stringValue
+
+        // Remove any non-digit characters
+        let digits = currentText.unicodeScalars.filter { CharacterSet.decimalDigits.contains($0) }
+        var filtered = String(String.UnicodeScalarView(digits))
+
+        // Remove leading zeros (unless it's just "0")
+        while filtered.hasPrefix("0") && filtered.count > 1 {
+            filtered.removeFirst()
+        }
+
+        // Update the field if it changed
+        if filtered != currentText {
+            // Preserve cursor position
+            let editor = window?.fieldEditor(false, for: field)
+            let selectedRange = editor?.selectedRange ?? NSRange(location: 0, length: 0)
+
+            field.stringValue = filtered
+
+            // Restore cursor position (adjusted for length change)
+            let newLocation = min(selectedRange.location, filtered.count)
+            editor?.selectedRange = NSRange(location: newLocation, length: 0)
         }
     }
 
@@ -198,6 +235,17 @@ class StatusBarView: NSView {
 // MARK: - NSTextFieldDelegate for zoom field
 
 extension StatusBarView: NSTextFieldDelegate {
+    func controlTextDidBeginEditing(_ obj: Notification) {
+        guard obj.object as? NSTextField == zoomField else { return }
+        // Remove % when editing starts, keep only digits
+        // Need to also update the field editor's text
+        if let fieldEditor = window?.fieldEditor(false, for: zoomField) {
+            let currentText = fieldEditor.string
+            let digits = currentText.unicodeScalars.filter { CharacterSet.decimalDigits.contains($0) }
+            fieldEditor.string = String(String.UnicodeScalarView(digits))
+        }
+    }
+
     func controlTextDidEndEditing(_ obj: Notification) {
         guard obj.object as? NSTextField == zoomField else { return }
         parseAndApplyZoom()
@@ -207,10 +255,58 @@ extension StatusBarView: NSTextFieldDelegate {
         if commandSelector == #selector(insertNewline(_:)) {
             // Enter key: apply zoom and end editing
             parseAndApplyZoom()
-            window?.makeFirstResponder(nil)
+            onResignFocus?()
+            return true
+        }
+        if commandSelector == #selector(cancelOperation(_:)) {
+            // Escape key: cancel editing and restore value
+            onResignFocus?()
             return true
         }
         return false
+    }
+
+    // Filter input: only allow digits, no leading zeros
+    func control(_ control: NSControl, textView: NSTextView, shouldChangeCharactersIn affectedCharRange: NSRange, replacementString: String) -> Bool {
+        // Only allow digits in replacement
+        if !replacementString.isEmpty {
+            let digits = CharacterSet.decimalDigits
+            for char in replacementString.unicodeScalars {
+                if !digits.contains(char) {
+                    return false
+                }
+            }
+        }
+
+        // Get the current text and remove any non-digits first (handles % that might be there)
+        let currentText = textView.string
+        let currentDigits = currentText.unicodeScalars.filter { CharacterSet.decimalDigits.contains($0) }
+        let cleanCurrent = String(String.UnicodeScalarView(currentDigits))
+
+        // Calculate what the new text would be after the replacement
+        let newCleanText: String
+        if replacementString.isEmpty {
+            // Deletion: remove characters at affectedCharRange from clean text
+            let nsClean = cleanCurrent as NSString
+            if affectedCharRange.location < nsClean.length {
+                newCleanText = nsClean.replacingCharacters(in: affectedCharRange, with: "")
+            } else {
+                newCleanText = cleanCurrent
+            }
+        } else {
+            // Insertion: the clean text plus the replacement
+            let nsClean = cleanCurrent as NSString
+            let safeRange = NSRange(location: min(affectedCharRange.location, nsClean.length),
+                                    length: min(affectedCharRange.length, max(0, nsClean.length - affectedCharRange.location)))
+            newCleanText = nsClean.replacingCharacters(in: safeRange, with: replacementString)
+        }
+
+        // Don't allow leading zero (unless it's just "0")
+        if newCleanText.hasPrefix("0") && newCleanText.count > 1 {
+            return false
+        }
+
+        return true
     }
 
     private func parseAndApplyZoom() {
@@ -219,7 +315,8 @@ extension StatusBarView: NSTextFieldDelegate {
         // Remove % if present and parse number
         let cleaned = text.replacingOccurrences(of: "%", with: "").trimmingCharacters(in: .whitespaces)
         guard let percent = Int(cleaned), percent > 0, percent <= 1000 else {
-            // Invalid input, restore current value
+            // Invalid input (0, empty, or > 1000), restore previous value
+            onInvalidZoomInput?()
             return
         }
 

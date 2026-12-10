@@ -229,6 +229,10 @@ class ImageWindow: NSObject, NSWindowDelegate, NSMenuDelegate {
             // Reset zoom state when navigating from zoomed-in state
             self?.container?.imageView?.resetToFit()
         }
+        imageView.onResignFocus = { [weak self] in
+            guard let self = self else { return }
+            self.window.makeFirstResponder(self.container?.keyboardHandler)
+        }
         container.imageView = imageView
         container.addSubview(imageView)
 
@@ -247,6 +251,18 @@ class ImageWindow: NSObject, NSWindowDelegate, NSMenuDelegate {
         statusBar.filenameLabel.stringValue = L10n.shared.t("Open or drag images here")
         statusBar.onZoomValueChange = { [weak self] percent in
             self?.container?.imageView?.setZoom(to: CGFloat(percent) / 100.0, centeredOn: NSPoint(x: 0, y: 0))
+        }
+        statusBar.onResignFocus = { [weak self] in
+            guard let self = self else { return }
+            self.window.makeFirstResponder(self.container?.keyboardHandler)
+        }
+        statusBar.onInvalidZoomInput = { [weak self] in
+            guard let self = self else { return }
+            // Restore the current zoom percentage
+            if let imageView = self.container?.imageView {
+                let zoomPercent = Int((imageView.zoomScale * 100).rounded())
+                self.statusBar?.setZoomPercentage(zoomPercent)
+            }
         }
         container.statusBar = statusBar
         self.statusBar = statusBar
