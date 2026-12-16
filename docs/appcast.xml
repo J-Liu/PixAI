@@ -5,185 +5,185 @@
         <link>https://J-Liu.github.io/PixAI/appcast.xml</link>
         <description>PixAI releases</description>
         <language>en</language>
-    <item>
-    <title>Version 0.1.22</title>
-    <pubDate>Thu, 10 Dec 2026 03:43:05 +0000</pubDate>
-    <sparkle:version>15</sparkle:version>
-    <sparkle:shortVersionString>0.1.22</sparkle:shortVersionString>
-    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-    <enclosure
-        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.22/PixAI-0.1.22.zip"
-        sparkle:edSignature="3FwTixvZDcIaOYnCExJ5L8SE/4c5Y9yMtLRp5JNoA9wjgstk5T29mNojATzb8W9kd/tQo1yrzAuvkQ9ib4t6AQ=="
-        length="3438357"
-        type="application/octet-stream"/>
-</item>
-    <item>
-    <title>Version 0.1.21</title>
-    <pubDate>Sat, 05 Dec 2026 13:29:17 +0000</pubDate>
-    <sparkle:version>14</sparkle:version>
-    <sparkle:shortVersionString>0.1.21</sparkle:shortVersionString>
-    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-    <enclosure
-        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.21/PixAI-0.1.21.zip"
-        sparkle:edSignature="sA6B0bszABOa70QnP7nY0SkPpoTif+HZfzDwpv5Pl5Cwh5lPxwTKR2gayWH3ufZmgDb/MCKAH8pIJyPbtEs9Aw=="
-        length="3438200"
-        type="application/octet-stream"/>
-</item>
-    <item>
-    <title>Version 0.1.20</title>
-    <pubDate>Wed, 02 Dec 2026 19:24:34 +0000</pubDate>
-    <sparkle:version>13</sparkle:version>
-    <sparkle:shortVersionString>0.1.20</sparkle:shortVersionString>
-    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-    <enclosure
-        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.20/PixAI-0.1.20.zip"
-        sparkle:edSignature="EFz8OWyWqZktrK5wWS5igzVYC2JFO7cwkRQiXwHnavqIM97k8IxRZjkEt7cwsVHntuOCLxx4VvVzSlREX/J5CA=="
-        length="3433523"
-        type="application/octet-stream"/>
-</item>
-    <item>
-    <title>Version 0.1.19</title>
-    <pubDate>Wed, 25 Nov 2026 13:48:41 +0000</pubDate>
-    <sparkle:version>12</sparkle:version>
-    <sparkle:shortVersionString>0.1.19</sparkle:shortVersionString>
-    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-    <enclosure
-        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.19/PixAI-0.1.19.zip"
-        sparkle:edSignature="pmgOv4fIfRzyqs0FrcVIHOLeQleZDg1PnUjEqp0aiaTqiz5JOn4oa3SKwKJRnlNmxiXtuA2e458/tDkfIGqYBQ=="
-        length="3425080"
-        type="application/octet-stream"/>
-</item>
-    <item>
-    <title>Version 0.1.18</title>
-    <pubDate>Fri, 13 Nov 2026 11:59:50 +0000</pubDate>
-    <sparkle:version>11</sparkle:version>
-    <sparkle:shortVersionString>0.1.18</sparkle:shortVersionString>
-    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-    <enclosure
-        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.18/PixAI-0.1.18.zip"
-        sparkle:edSignature="uHmBmY92nQ7yHewmrXMmk4lvrm/RME/5HotI8B43AXOue4x6OpCOkEFfbBgyIzyTomlLqo4s9o6aDu4wAV3WAQ=="
-        length="3417609"
-        type="application/octet-stream"/>
-</item>
-    <item>
-    <title>Version 0.1.17</title>
-    <pubDate>Thu, 12 Nov 2026 13:51:49 +0000</pubDate>
-    <sparkle:version>10</sparkle:version>
-    <sparkle:shortVersionString>0.1.17</sparkle:shortVersionString>
-    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-    <enclosure
-        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.17/PixAI-0.1.17.zip"
-        sparkle:edSignature="W98mJqEuODQNchRakEtIAAnTNtI3VRl/5a1AKbM+or5l/dY9H1z2jzFA0WKgms43O8b48UKRDeJtjnlMIJxSBA=="
-        length="3417224"
-        type="application/octet-stream"/>
-</item>
-    <item>
-    <title>Version 0.1.16</title>
-    <pubDate>Tue, 03 Nov 2026 23:33:55 +0000</pubDate>
-    <sparkle:version>9</sparkle:version>
-    <sparkle:shortVersionString>0.1.16</sparkle:shortVersionString>
-    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-    <enclosure
-        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.16/PixAI-0.1.16.zip"
-        sparkle:edSignature="3e4wAx3JbfLsNPc4UbGoo3/O95V20oJnhuXV3Cm1C3UlLVcjqnQpLPzgoMQfUPJ3JbIHxjWTkCRprQQjx3+tCQ=="
-        length="3417133"
-        type="application/octet-stream"/>
-</item>
-    <item>
-    <title>Version 0.1.15</title>
-    <pubDate>Tue, 03 Nov 2026 00:24:35 +0000</pubDate>
-    <sparkle:version>8</sparkle:version>
-    <sparkle:shortVersionString>0.1.15</sparkle:shortVersionString>
-    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-    <enclosure
-        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.15/PixAI-0.1.15.zip"
-        sparkle:edSignature="oe+fAVEY1jf3MyUdkqMi2hG4pKAH9i/3wuvgU2u7lxJl2LEjLLXkkHKPCd9OV8Yl+zjjKBpTHjcQXzuLsHArAg=="
-        length="3438741"
-        type="application/octet-stream"/>
-</item>
-    <item>
-    <title>Version 0.1.14</title>
-    <pubDate>Sun, 01 Nov 2026 23:00:11 +0000</pubDate>
-    <sparkle:version>7</sparkle:version>
-    <sparkle:shortVersionString>0.1.14</sparkle:shortVersionString>
-    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-    <enclosure
-        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.14/PixAI-0.1.14.zip"
-        sparkle:edSignature="3uvcRWwHUV7ywdU7D9idYfvjWhoapNsa9Z/vd3T2kEDcT8p2V6+lFlOsOi/xOcYGDdQADquSVN+0+JPkyJ+BCw=="
-        length="3434889"
-        type="application/octet-stream"/>
-</item>
-    <item>
-    <title>Version 0.1.13</title>
-    <pubDate>Sat, 31 Oct 2026 22:26:53 +0000</pubDate>
-    <sparkle:version>6</sparkle:version>
-    <sparkle:shortVersionString>0.1.13</sparkle:shortVersionString>
-    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-    <enclosure
-        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.13/PixAI-0.1.13.zip"
-        sparkle:edSignature="mV/hqAJihHyVGgqcku99p32QYQB67GtZp6l2/bCbnZF5kLhKPb5Qej5DBPw0lCwmyq6dNhrgMHOsNITIZosmBA=="
-        length="3434840"
-        type="application/octet-stream"/>
-</item>
-    <item>
-    <title>Version 0.1.12</title>
-    <pubDate>Fri, 30 Oct 2026 22:51:22 +0000</pubDate>
-    <sparkle:version>5</sparkle:version>
-    <sparkle:shortVersionString>0.1.12</sparkle:shortVersionString>
-    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-    <enclosure
-        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.12/PixAI-0.1.12.zip"
-        sparkle:edSignature="JRvmA5Objx8HyUlhG8DePvZe6Pkr3zpuKEuVvFYsEfm4qmFjWif+ocCMwLJWk/c2R4d2rimByiFpDhRJBKXlCw=="
-        length="3433242"
-        type="application/octet-stream"/>
-</item>
-    <item>
-    <title>Version 0.1.11</title>
-    <pubDate>Thu, 29 Oct 2026 16:32:06 +0000</pubDate>
-    <sparkle:version>4</sparkle:version>
-    <sparkle:shortVersionString>0.1.11</sparkle:shortVersionString>
-    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-    <enclosure
-        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.11/PixAI-0.1.11.zip"
-        sparkle:edSignature="F5QoLICzQ5g7t/UTpVojEfTydPPNBgqSVOAr8lmUvJwM4mbW8T9ElFIR1RwgmfsQec5OslTvtLuoveOBB0+5Dw=="
-        length="3430597"
-        type="application/octet-stream"/>
-</item>
-    <item>
-    <title>Version 0.1.10</title>
-    <pubDate>Wed, 28 Oct 2026 02:00:53 +0000</pubDate>
-    <sparkle:version>3</sparkle:version>
-    <sparkle:shortVersionString>0.1.10</sparkle:shortVersionString>
-    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-    <enclosure
-        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.10/PixAI-0.1.10.zip"
-        sparkle:edSignature="Pl5tDXYtXCldezLL6KryjsdZzpuUWQyj9eLTnroiCVJ7EwIbuBqSMtM4pEdWt6mPl4uf0hz563VDSwKc4/6mBw=="
-        length="5411197"
-        type="application/octet-stream"/>
-</item>
-    <item>
-    <title>Version 0.1.9</title>
-    <pubDate>Sat, 17 Oct 2026 09:34:58 +0000</pubDate>
-    <sparkle:version>2</sparkle:version>
-    <sparkle:shortVersionString>0.1.9</sparkle:shortVersionString>
-    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-    <enclosure
-        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.9/PixAI-0.1.9.zip"
-        sparkle:edSignature="JruhJp/NLpOlQCnsDlk+MGMmBgT1l5nBIh541EVNOJWqHXVodul4KgWKuLiIsPsPAEPsaZKCb15dzqVlmM0/BQ=="
-        length="5411139"
-        type="application/octet-stream"/>
-</item>
-    <item>
-    <title>Version 0.1.8</title>
-    <pubDate>Mon, 28 Sep 2026 08:18:41 +0000</pubDate>
-    <sparkle:version>1</sparkle:version>
-    <sparkle:shortVersionString>0.1.8</sparkle:shortVersionString>
-    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-    <enclosure
-        url="https://github.com/J-Liu/PixAI/releases/download/v0.1.8/PixAI-0.1.8.zip"
-        sparkle:edSignature="Gw73u8/KsvG0lOeuer9Mno3MU56V7zlul3rKZ1OfC+HF7D6TYF5dz5LwW1jyYQka2XImp/Tgh/Mjg0LvhUAAAg=="
-        length="5399590"
-        type="application/octet-stream"/>
-</item>
+        <item>
+            <title>Version 0.1.22</title>
+            <pubDate>Thu, 10 Dec 2026 03:43:05 +0000</pubDate>
+            <sparkle:version>15</sparkle:version>
+            <sparkle:shortVersionString>0.1.22</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/J-Liu/PixAI/releases/download/v0.1.22/PixAI-0.1.22.zip"
+                sparkle:edSignature="3FwTixvZDcIaOYnCExJ5L8SE/4c5Y9yMtLRp5JNoA9wjgstk5T29mNojATzb8W9kd/tQo1yrzAuvkQ9ib4t6AQ=="
+                length="3438357"
+                type="application/octet-stream"/>
+        </item>
+        <item>
+            <title>Version 0.1.21</title>
+            <pubDate>Sat, 05 Dec 2026 13:29:17 +0000</pubDate>
+            <sparkle:version>14</sparkle:version>
+            <sparkle:shortVersionString>0.1.21</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/J-Liu/PixAI/releases/download/v0.1.21/PixAI-0.1.21.zip"
+                sparkle:edSignature="sA6B0bszABOa70QnP7nY0SkPpoTif+HZfzDwpv5Pl5Cwh5lPxwTKR2gayWH3ufZmgDb/MCKAH8pIJyPbtEs9Aw=="
+                length="3438200"
+                type="application/octet-stream"/>
+        </item>
+        <item>
+            <title>Version 0.1.20</title>
+            <pubDate>Wed, 02 Dec 2026 19:24:34 +0000</pubDate>
+            <sparkle:version>13</sparkle:version>
+            <sparkle:shortVersionString>0.1.20</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/J-Liu/PixAI/releases/download/v0.1.20/PixAI-0.1.20.zip"
+                sparkle:edSignature="EFz8OWyWqZktrK5wWS5igzVYC2JFO7cwkRQiXwHnavqIM97k8IxRZjkEt7cwsVHntuOCLxx4VvVzSlREX/J5CA=="
+                length="3433523"
+                type="application/octet-stream"/>
+        </item>
+        <item>
+            <title>Version 0.1.19</title>
+            <pubDate>Wed, 25 Nov 2026 13:48:41 +0000</pubDate>
+            <sparkle:version>12</sparkle:version>
+            <sparkle:shortVersionString>0.1.19</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/J-Liu/PixAI/releases/download/v0.1.19/PixAI-0.1.19.zip"
+                sparkle:edSignature="pmgOv4fIfRzyqs0FrcVIHOLeQleZDg1PnUjEqp0aiaTqiz5JOn4oa3SKwKJRnlNmxiXtuA2e458/tDkfIGqYBQ=="
+                length="3425080"
+                type="application/octet-stream"/>
+        </item>
+        <item>
+            <title>Version 0.1.18</title>
+            <pubDate>Fri, 13 Nov 2026 11:59:50 +0000</pubDate>
+            <sparkle:version>11</sparkle:version>
+            <sparkle:shortVersionString>0.1.18</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/J-Liu/PixAI/releases/download/v0.1.18/PixAI-0.1.18.zip"
+                sparkle:edSignature="uHmBmY92nQ7yHewmrXMmk4lvrm/RME/5HotI8B43AXOue4x6OpCOkEFfbBgyIzyTomlLqo4s9o6aDu4wAV3WAQ=="
+                length="3417609"
+                type="application/octet-stream"/>
+        </item>
+        <item>
+            <title>Version 0.1.17</title>
+            <pubDate>Thu, 12 Nov 2026 13:51:49 +0000</pubDate>
+            <sparkle:version>10</sparkle:version>
+            <sparkle:shortVersionString>0.1.17</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/J-Liu/PixAI/releases/download/v0.1.17/PixAI-0.1.17.zip"
+                sparkle:edSignature="W98mJqEuODQNchRakEtIAAnTNtI3VRl/5a1AKbM+or5l/dY9H1z2jzFA0WKgms43O8b48UKRDeJtjnlMIJxSBA=="
+                length="3417224"
+                type="application/octet-stream"/>
+        </item>
+        <item>
+            <title>Version 0.1.16</title>
+            <pubDate>Tue, 03 Nov 2026 23:33:55 +0000</pubDate>
+            <sparkle:version>9</sparkle:version>
+            <sparkle:shortVersionString>0.1.16</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/J-Liu/PixAI/releases/download/v0.1.16/PixAI-0.1.16.zip"
+                sparkle:edSignature="3e4wAx3JbfLsNPc4UbGoo3/O95V20oJnhuXV3Cm1C3UlLVcjqnQpLPzgoMQfUPJ3JbIHxjWTkCRprQQjx3+tCQ=="
+                length="3417133"
+                type="application/octet-stream"/>
+        </item>
+        <item>
+            <title>Version 0.1.15</title>
+            <pubDate>Tue, 03 Nov 2026 00:24:35 +0000</pubDate>
+            <sparkle:version>8</sparkle:version>
+            <sparkle:shortVersionString>0.1.15</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/J-Liu/PixAI/releases/download/v0.1.15/PixAI-0.1.15.zip"
+                sparkle:edSignature="oe+fAVEY1jf3MyUdkqMi2hG4pKAH9i/3wuvgU2u7lxJl2LEjLLXkkHKPCd9OV8Yl+zjjKBpTHjcQXzuLsHArAg=="
+                length="3438741"
+                type="application/octet-stream"/>
+        </item>
+        <item>
+            <title>Version 0.1.14</title>
+            <pubDate>Sun, 01 Nov 2026 23:00:11 +0000</pubDate>
+            <sparkle:version>7</sparkle:version>
+            <sparkle:shortVersionString>0.1.14</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/J-Liu/PixAI/releases/download/v0.1.14/PixAI-0.1.14.zip"
+                sparkle:edSignature="3uvcRWwHUV7ywdU7D9idYfvjWhoapNsa9Z/vd3T2kEDcT8p2V6+lFlOsOi/xOcYGDdQADquSVN+0+JPkyJ+BCw=="
+                length="3434889"
+                type="application/octet-stream"/>
+        </item>
+        <item>
+            <title>Version 0.1.13</title>
+            <pubDate>Sat, 31 Oct 2026 22:26:53 +0000</pubDate>
+            <sparkle:version>6</sparkle:version>
+            <sparkle:shortVersionString>0.1.13</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/J-Liu/PixAI/releases/download/v0.1.13/PixAI-0.1.13.zip"
+                sparkle:edSignature="mV/hqAJihHyVGgqcku99p32QYQB67GtZp6l2/bCbnZF5kLhKPb5Qej5DBPw0lCwmyq6dNhrgMHOsNITIZosmBA=="
+                length="3434840"
+                type="application/octet-stream"/>
+        </item>
+        <item>
+            <title>Version 0.1.12</title>
+            <pubDate>Fri, 30 Oct 2026 22:51:22 +0000</pubDate>
+            <sparkle:version>5</sparkle:version>
+            <sparkle:shortVersionString>0.1.12</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/J-Liu/PixAI/releases/download/v0.1.12/PixAI-0.1.12.zip"
+                sparkle:edSignature="JRvmA5Objx8HyUlhG8DePvZe6Pkr3zpuKEuVvFYsEfm4qmFjWif+ocCMwLJWk/c2R4d2rimByiFpDhRJBKXlCw=="
+                length="3433242"
+                type="application/octet-stream"/>
+        </item>
+        <item>
+            <title>Version 0.1.11</title>
+            <pubDate>Thu, 29 Oct 2026 16:32:06 +0000</pubDate>
+            <sparkle:version>4</sparkle:version>
+            <sparkle:shortVersionString>0.1.11</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/J-Liu/PixAI/releases/download/v0.1.11/PixAI-0.1.11.zip"
+                sparkle:edSignature="F5QoLICzQ5g7t/UTpVojEfTydPPNBgqSVOAr8lmUvJwM4mbW8T9ElFIR1RwgmfsQec5OslTvtLuoveOBB0+5Dw=="
+                length="3430597"
+                type="application/octet-stream"/>
+        </item>
+        <item>
+            <title>Version 0.1.10</title>
+            <pubDate>Wed, 28 Oct 2026 02:00:53 +0000</pubDate>
+            <sparkle:version>3</sparkle:version>
+            <sparkle:shortVersionString>0.1.10</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/J-Liu/PixAI/releases/download/v0.1.10/PixAI-0.1.10.zip"
+                sparkle:edSignature="Pl5tDXYtXCldezLL6KryjsdZzpuUWQyj9eLTnroiCVJ7EwIbuBqSMtM4pEdWt6mPl4uf0hz563VDSwKc4/6mBw=="
+                length="5411197"
+                type="application/octet-stream"/>
+        </item>
+        <item>
+            <title>Version 0.1.9</title>
+            <pubDate>Sat, 17 Oct 2026 09:34:58 +0000</pubDate>
+            <sparkle:version>2</sparkle:version>
+            <sparkle:shortVersionString>0.1.9</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/J-Liu/PixAI/releases/download/v0.1.9/PixAI-0.1.9.zip"
+                sparkle:edSignature="JruhJp/NLpOlQCnsDlk+MGMmBgT1l5nBIh541EVNOJWqHXVodul4KgWKuLiIsPsPAEPsaZKCb15dzqVlmM0/BQ=="
+                length="5411139"
+                type="application/octet-stream"/>
+        </item>
+        <item>
+            <title>Version 0.1.8</title>
+            <pubDate>Mon, 28 Sep 2026 08:18:41 +0000</pubDate>
+            <sparkle:version>1</sparkle:version>
+            <sparkle:shortVersionString>0.1.8</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://github.com/J-Liu/PixAI/releases/download/v0.1.8/PixAI-0.1.8.zip"
+                sparkle:edSignature="Gw73u8/KsvG0lOeuer9Mno3MU56V7zlul3rKZ1OfC+HF7D6TYF5dz5LwW1jyYQka2XImp/Tgh/Mjg0LvhUAAAg=="
+                length="5399590"
+                type="application/octet-stream"/>
+        </item>
     </channel>
 </rss>
