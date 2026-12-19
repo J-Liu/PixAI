@@ -1013,8 +1013,8 @@ class ZoomableImageView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard let image else { return }
 
-        // Light-gray background (matches the container).
-        NSColor(white: 0.92, alpha: 1).setFill()
+        // Background follows system appearance (light/dark mode).
+        NSColor.windowBackgroundColor.setFill()
         bounds.fill()
 
         guard let size = drawnSize(), let context = NSGraphicsContext.current else { return }
