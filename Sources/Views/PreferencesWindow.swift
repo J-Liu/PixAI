@@ -188,7 +188,12 @@ final class PreferencesWindow: NSWindow {
         syncControlsFromConfig()
         applyThemeToWindow(self)
         center()
-        makeKeyAndOrderFront(nil)
+        // If a sheet is attached, only bring window to front without breaking sheet modal state
+        if attachedSheet != nil {
+            orderFront(nil)
+        } else {
+            makeKeyAndOrderFront(nil)
+        }
         NSApp.activate(ignoringOtherApps: true)
     }
 
